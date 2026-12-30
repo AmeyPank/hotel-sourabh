@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Flutter: Pub Get",
+      "type": "shell",
+      "command": "flutter pub get",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Run Tests",
+      "type": "shell",
+      "command": "flutter test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Web (GitHub Pages)",
+      "type": "shell",
+      "command": "flutter build web --release --base-href \"/hotel-sourabh/\"",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter: Build Android APK",
+      "type": "shell",
+      "command": "flutter build apk --release",
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Hotel Sourabh (Web - Chrome)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome"
+    },
+    {
+      "name": "Hotel Sourabh (Android / Active Device)",
+      "request": "launch",
+      "type": "dart"
+    },
+    {
+      "name": "Hotel Sourabh (Release Mode)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release"
+    }
+  ]
+}
