@@ -163,6 +163,10 @@ class AuthService {
         case 'unauthorized-domain':
           return 'This domain is not authorized in Firebase Auth settings.';
         case 'operation-not-allowed':
+          final detail = error.message;
+          if (detail != null && detail.isNotEmpty) {
+            return 'Sign-in blocked: $detail';
+          }
           return 'This sign-in method is not enabled in Firebase Console yet.';
         case 'popup-closed-by-user':
         case 'cancelled-popup-request':

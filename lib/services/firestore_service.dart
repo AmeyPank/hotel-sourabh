@@ -11,15 +11,14 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _requests =>
       _db.collection('requests');
 
+  DateTime _parseDate(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is String) return DateTime.tryParse(value) ?? DateTime.now();
+    return DateTime.now();
+  }
+
   AppUser _userFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
-    DateTime toDate(Object? v) {
-      if (v is Timestamp) return v.toDate();
-      if (v is String) return DateTime.tryParse(v) ?? DateTime.now();
-      return DateTime.now();
-    }
-
-    final created = toDate(data['createdAt']);
     return AppUser(
       uid: data['uid'] as String? ?? doc.id,
       authProvider: AuthProviderType.values.firstWhere(
@@ -36,21 +35,15 @@ class FirestoreService {
             ? data['preferences'] as Map<String, dynamic>
             : null,
       ),
-      createdAt: created,
-      updatedAt: toDate(data['updatedAt']),
-      lastActiveAt: toDate(data['lastActiveAt']),
+      createdAt: _parseDate(data['createdAt']),
+      updatedAt: _parseDate(data['updatedAt']),
+      lastActiveAt: _parseDate(data['lastActiveAt']),
     );
   }
 
   SavedRequest _requestFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
-    DateTime toDate(Object? v) {
-      if (v is Timestamp) return v.toDate();
-      if (v is String) return DateTime.tryParse(v) ?? DateTime.now();
-      return DateTime.now();
-    }
-
-    final created = toDate(data['createdAt']);
+    final created = _parseDate(data['createdAt']);
     return SavedRequest(
       id: data['id'] as String? ?? doc.id,
       userId: data['userId'] as String? ?? '',
@@ -65,7 +58,7 @@ class FirestoreService {
       whatsappMessage: data['whatsappMessage'] as String? ?? '',
       status: RequestStatus.fromKey(data['status'] as String?),
       createdAt: created,
-      updatedAt: toDate(data['updatedAt']),
+      updatedAt: _parseDate(data['updatedAt']),
     );
   }
 

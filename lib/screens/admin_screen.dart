@@ -34,20 +34,6 @@ class _AdminScreenState extends State<AdminScreen> {
     super.dispose();
   }
 
-  Color _statusBg(RequestStatus s) => switch (s) {
-        RequestStatus.newRequest => AppTheme.goldSoft,
-        RequestStatus.confirmed => AppTheme.vegGreenSoft,
-        RequestStatus.completed => AppTheme.surfaceTintWarm,
-        RequestStatus.cancelled => AppTheme.nonVegRedSoft,
-      };
-
-  Color _statusInk(RequestStatus s) => switch (s) {
-        RequestStatus.newRequest => AppTheme.barAmber,
-        RequestStatus.confirmed => AppTheme.vegGreen,
-        RequestStatus.completed => AppTheme.inkMuted,
-        RequestStatus.cancelled => AppTheme.nonVegRed,
-      };
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -189,11 +175,6 @@ class _AdminScreenState extends State<AdminScreen> {
                               itemBuilder: (context, idx) {
                                 final u = filteredUsers[idx];
                                 final p = u.preferences;
-                                final providerLabel = switch (u.authProvider) {
-                                  AuthProviderType.phone => 'Phone',
-                                  AuthProviderType.google => 'Google',
-                                  AuthProviderType.anonymous => 'Guest',
-                                };
                                 return Card(
                                   child: Padding(
                                     padding: const EdgeInsets.all(14),
@@ -213,7 +194,7 @@ class _AdminScreenState extends State<AdminScreen> {
                                               ),
                                             ),
                                             SoftPill(
-                                              label: providerLabel,
+                                              label: u.authProvider.shortLabel,
                                               backgroundColor:
                                                   AppTheme.goldSoft,
                                               textColor: AppTheme.ink,
@@ -380,12 +361,8 @@ class _AdminScreenState extends State<AdminScreen> {
                                                       ),
                                                     ),
                                                   ),
-                                                  SoftPill(
-                                                    label: r.status.label,
-                                                    backgroundColor:
-                                                        _statusBg(r.status),
-                                                    textColor:
-                                                        _statusInk(r.status),
+                                                  RequestStatusPill(
+                                                    status: r.status,
                                                   ),
                                                 ],
                                               ),

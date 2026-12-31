@@ -111,12 +111,6 @@ class _AccountScreenState extends State<AccountScreen> {
           final safeRoom =
               roomOptions.contains(_preferredRoom) ? _preferredRoom : '';
 
-          final providerLabel = switch (user.authProvider) {
-            AuthProviderType.phone => 'Phone OTP',
-            AuthProviderType.google => 'Google',
-            AuthProviderType.anonymous => 'Guest ID',
-          };
-
           return SingleChildScrollView(
             padding: const EdgeInsets.only(bottom: 32),
             child: PageContainer(
@@ -164,7 +158,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                         runSpacing: 4,
                                         children: [
                                           SoftPill(
-                                            label: providerLabel,
+                                            label: user.authProvider.label,
                                             backgroundColor: AppTheme.goldSoft,
                                             textColor: AppTheme.ink,
                                           ),

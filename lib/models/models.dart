@@ -90,7 +90,17 @@ class NearbyPlace {
   });
 }
 
-enum AuthProviderType { phone, google, anonymous }
+enum AppTab { home, rooms, dining, events, info }
+
+enum AuthProviderType {
+  phone('Phone OTP', 'Phone'),
+  google('Google', 'Google'),
+  anonymous('Guest ID', 'Guest');
+
+  final String label;
+  final String shortLabel;
+  const AuthProviderType(this.label, this.shortLabel);
+}
 
 enum UserRole { user, admin }
 

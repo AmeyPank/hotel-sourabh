@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import '../core/constants.dart';
 import '../core/theme.dart';
+import '../models/models.dart';
 
 /// Centers content with readable max-width across mobile, tablet, and desktop web.
 class PageContainer extends StatelessWidget {
@@ -305,11 +307,28 @@ class BrandCrest extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.28),
       child: Image.asset(
-        'assets/images/app_icon.jpg',
+        HotelConstants.imgAppIcon,
         width: size,
         height: size,
         fit: BoxFit.cover,
       ),
     );
+  }
+}
+
+/// Shared status pill used in both guest "My Requests" and Admin Panel.
+class RequestStatusPill extends StatelessWidget {
+  final RequestStatus status;
+  const RequestStatusPill({super.key, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, ink) = switch (status) {
+      RequestStatus.newRequest => (AppTheme.goldSoft, AppTheme.barAmber),
+      RequestStatus.confirmed => (AppTheme.vegGreenSoft, AppTheme.vegGreen),
+      RequestStatus.completed => (AppTheme.surfaceTintWarm, AppTheme.inkMuted),
+      RequestStatus.cancelled => (AppTheme.nonVegRedSoft, AppTheme.nonVegRed),
+    };
+    return SoftPill(label: status.label, backgroundColor: bg, textColor: ink);
   }
 }
