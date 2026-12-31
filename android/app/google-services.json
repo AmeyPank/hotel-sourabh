@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "459056377967",
+    "project_id": "hotel-sourabh-nanded",
+    "storage_bucket": "hotel-sourabh-nanded.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:459056377967:android:d43ce6fefdee8460779d9a",
+        "android_client_info": {
+          "package_name": "com.hotelsourabh.hotel_sourabh"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQHFAhXsq4EW8V8VksXNmOg4YWNmVb8tY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
 import '../data/hotel_repository.dart';
+import '../models/models.dart';
 import '../services/launcher_service.dart';
 import '../state/app_state.dart';
 import '../widgets/shared_widgets.dart';
@@ -192,7 +193,7 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.celebration_rounded,
                     label: 'Banquet',
                     accentColor: AppTheme.nonVegRed,
-                    onTap: () => state.setTab(3),
+                    onTap: () => state.setTab(AppTab.events.index),
                   ),
                 ),
               ],
@@ -210,23 +211,24 @@ class HomeScreen extends StatelessWidget {
                 _OfferingCard(
                   imageAsset: HotelConstants.imgDeluxe,
                   title: 'AC Lodging',
-                  subtitle: '14 rooms • From ₹1,800/night',
+                  subtitle:
+                      '${HotelConstants.totalRooms} rooms • From ${HotelConstants.currencySymbol}${HotelRepository.rooms.first.roomOnlyPrice}/night',
                   cta: 'View rooms',
-                  onTap: () => state.setTab(1),
+                  onTap: () => state.setTab(AppTab.rooms.index),
                 ),
                 _OfferingCard(
                   imageAsset: HotelConstants.imgRestaurant,
                   title: 'Restaurant & Bar',
                   subtitle: 'Veg & Non-Veg dining • Separate bar',
                   cta: 'Browse menu',
-                  onTap: () => state.setTab(2),
+                  onTap: () => state.setTab(AppTab.dining.index),
                 ),
                 _OfferingCard(
                   imageAsset: HotelConstants.imgBanquet,
                   title: 'Banquet & Lawn',
                   subtitle: 'Weddings, parties & business meets',
                   cta: 'Plan an event',
-                  onTap: () => state.setTab(3),
+                  onTap: () => state.setTab(AppTab.events.index),
                 ),
               ],
             ),

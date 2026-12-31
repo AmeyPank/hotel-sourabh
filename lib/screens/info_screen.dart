@@ -7,6 +7,8 @@ import '../models/models.dart';
 import '../services/launcher_service.dart';
 import '../state/app_state.dart';
 import '../widgets/shared_widgets.dart';
+import 'account_screen.dart';
+import 'admin_screen.dart';
 
 class InfoScreen extends StatelessWidget {
   final AppState state;
@@ -29,6 +31,46 @@ class InfoScreen extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 color: AppTheme.ink,
                 letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Account, Preferences & Admin shortcut
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppTheme.goldSoft,
+                  child: Icon(
+                    state.isAdmin
+                        ? Icons.admin_panel_settings_rounded
+                        : Icons.person_outline_rounded,
+                    color: AppTheme.gold,
+                  ),
+                ),
+                title: Text(
+                  state.currentUser?.displayLabel ?? 'Account & Preferences',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  state.currentUser != null
+                      ? 'ID: ${state.currentUser!.uid.length > 12 ? "${state.currentUser!.uid.substring(0, 12)}…" : state.currentUser!.uid}'
+                      : 'Sign in to save your name, preferences & requests',
+                ),
+                trailing: state.isAdmin
+                    ? TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => AdminScreen(state: state),
+                          ),
+                        ),
+                        child: const Text('Admin'),
+                      )
+                    : const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AccountScreen(state: state),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -269,13 +311,21 @@ class InfoScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  req.title,
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.ink,
-                                  ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        req.title,
+                                        style: const TextStyle(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    RequestStatusPill(status: req.status),
+                                  ],
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
