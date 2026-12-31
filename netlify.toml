@@ -1,0 +1,16 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = "if [ ! -x \"$HOME/flutter/bin/flutter\" ]; then git clone --depth 1 -b stable https://github.com/flutter/flutter.git \"$HOME/flutter\"; fi && \"$HOME/flutter/bin/flutter\" build web --release"
+  publish = "build/web"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
