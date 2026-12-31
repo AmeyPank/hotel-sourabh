@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'core/constants.dart';
 import 'core/theme.dart';
@@ -12,8 +13,50 @@ import 'widgets/shared_widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (kReleaseMode) {
+    ErrorWidget.builder = (details) => Material(
+          color: AppTheme.canvas,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 40,
+                    color: AppTheme.gold,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Something went wrong loading this view.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Please restart the app or call ${HotelConstants.primaryPhoneDisplay}.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppTheme.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+  }
+
   final state = AppState();
-  await state.init();
+  try {
+    await state.init();
+  } catch (_) {
+    // Proceed with empty state if local storage is unavailable.
+  }
   runApp(HotelSourabhApp(state: state));
 }
 
