@@ -1,12 +1,18 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'core/constants.dart';
 import 'core/theme.dart';
+import 'firebase_options.dart';
+import 'screens/account_screen.dart';
+import 'screens/auth_screen.dart';
 import 'screens/dining_screen.dart';
 import 'screens/events_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/info_screen.dart';
 import 'screens/rooms_screen.dart';
+import 'services/auth_service.dart';
+import 'services/firestore_service.dart';
 import 'services/launcher_service.dart';
 import 'state/app_state.dart';
 import 'widgets/shared_widgets.dart';
@@ -51,7 +57,21 @@ Future<void> main() async {
         );
   }
 
-  final state = AppState();
+  var firebaseReady = false;
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    firebaseReady = true;
+  } catch (_) {
+    // Allow app to keep running if Firebase fails to initialize.
+  }
+
+  final state = AppState(
+    auth: firebaseReady ? AuthService() : null,
+    firestore: firebaseReady ? FirestoreService() : null,
+    firebaseEnabled: firebaseReady,
+  );
   try {
     await state.init();
   } catch (_) {
@@ -70,7 +90,15 @@ class HotelSourabhApp extends StatelessWidget {
       title: '${HotelConstants.name} — Nanded',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: AppShell(state: state),
+      home: ListenableBuilder(
+        listenable: state,
+        builder: (context, _) {
+          if (state.firebaseEnabled && !state.isSignedIn) {
+            return AuthScreen(state: state);
+          }
+          return AppShell(state: state);
+        },
+      ),
     );
   }
 }
@@ -131,11 +159,34 @@ class AppShell extends StatelessWidget {
                       alignment: Alignment.bottomCenter,
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 16),
-                        child: IconButton(
-                          tooltip: 'Call Front Desk',
-                          onPressed: () => LauncherService.call(context),
-                          icon: const Icon(Icons.call_rounded,
-                              color: AppTheme.gold),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: state.isAdmin
+                                  ? 'Account & Admin Panel'
+                                  : 'Account & Preferences',
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => AccountScreen(state: state),
+                                ),
+                              ),
+                              icon: Icon(
+                                state.isAdmin
+                                    ? Icons.admin_panel_settings_rounded
+                                    : Icons.person_outline_rounded,
+                                color: state.isSignedIn
+                                    ? AppTheme.gold
+                                    : AppTheme.inkMuted,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Call Front Desk',
+                              onPressed: () => LauncherService.call(context),
+                              icon: const Icon(Icons.call_rounded,
+                                  color: AppTheme.gold),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -174,6 +225,22 @@ class AppShell extends StatelessWidget {
               ],
             ),
             actions: [
+              IconButton(
+                tooltip: state.isAdmin
+                    ? 'Account & Admin Panel'
+                    : 'Account & Preferences',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AccountScreen(state: state),
+                  ),
+                ),
+                icon: Icon(
+                  state.isAdmin
+                      ? Icons.admin_panel_settings_outlined
+                      : Icons.person_outline_rounded,
+                  size: 22,
+                ),
+              ),
               IconButton(
                 tooltip: 'Call Hotel Sourabh',
                 onPressed: () => LauncherService.call(context),

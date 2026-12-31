@@ -1,0 +1,247 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Project: hotel-sourabh-nanded (default database)
+//
+// Collection: users
+// Document ID: {userId} (must match Firebase Auth UID)
+// Fields:
+//   - uid: string (required, immutable, == userId, 1..128 chars)
+//   - authProvider: string (required, enum: ['phone', 'google', 'anonymous'])
+//   - role: string (required, immutable by client, must be 'user' on create,
+//           enum: ['user', 'admin']) - 'admin' must be provisioned out-of-band
+//   - name: string (required, 0..120 chars)
+//   - phone: string (required, 0..30 chars) - PII
+//   - email: string (required, 0..160 chars, empty or valid email format) - PII
+//   - isGuest: bool (required)
+//   - preferences: map (required, exact keys):
+//       - dietary: string (required, enum: ['veg', 'nonVeg', 'both'])
+//       - preferredRoom: string (required, 0..80 chars)
+//       - diningPreference: string (required, enum: ['dineIn', 'roomService', 'takeaway'])
+//       - whatsappUpdates: bool (required)
+//       - specialNotes: string (required, 0..500 chars)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//   - lastActiveAt: timestamp (required)
+//
+// Collection: requests
+// Document ID: {requestId}
+// Fields:
+//   - id: string (required, immutable, == requestId, 1..120 chars)
+//   - userId: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//   - userName: string (required, immutable, 0..120 chars)
+//   - userPhone: string (required, immutable, 0..30 chars) - PII
+//   - type: string (required, immutable, enum: ['room', 'dining', 'table', 'event'])
+//   - title: string (required, immutable, 1..160 chars)
+//   - summary: string (required, immutable, 0..2000 chars)
+//   - whatsappMessage: string (required, immutable, 0..4000 chars)
+//   - status: string (required, must be 'new' on create,
+//             enum: ['new', 'confirmed', 'completed', 'cancelled'])
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Query Alignment Notes:
+//   - Non-admin clients querying `requests` MUST include `.where('userId', isEqualTo: auth.uid)`
+//     so Firestore can verify the `list` rule against every potential result.
+//   - Anonymous guest users who tap "Skip" receive a real Firebase Anonymous Auth UID,
+//     so `isSignedIn()` covers Phone OTP, Google Sign-In, and Anonymous Guest sessions.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Covers Phone OTP, Google Sign-In, and Anonymous Guest Auth sessions.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Trusted admin check: custom claim `admin == true` OR server/console-assigned
+    // `role == 'admin'` on the caller's own `users/{uid}` document.
+    // Uses `.get()` to avoid undefined-property errors when the claim is absent.
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.get('admin', false) == true ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin'
+        )
+      );
+    }
+
+    function hasExactKeys(mapData, expectedKeys) {
+      return mapData is map &&
+        mapData.keys().hasAll(expectedKeys) &&
+        mapData.keys().hasOnly(expectedKeys);
+    }
+
+    function isStringWithBounds(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen;
+    }
+
+    function isValidEmailOrEmpty(email) {
+      return email is string &&
+        email.size() <= 160 &&
+        (
+          email.size() == 0 ||
+          email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$')
+        );
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function validUserPreferences(prefs) {
+      let allowedKeys = [
+        'dietary',
+        'preferredRoom',
+        'diningPreference',
+        'whatsappUpdates',
+        'specialNotes'
+      ];
+      return hasExactKeys(prefs, allowedKeys) &&
+        prefs.dietary in ['veg', 'nonVeg', 'both'] &&
+        isStringWithBounds(prefs.preferredRoom, 0, 80) &&
+        prefs.diningPreference in ['dineIn', 'roomService', 'takeaway'] &&
+        prefs.whatsappUpdates is bool &&
+        isStringWithBounds(prefs.specialNotes, 0, 500);
+    }
+
+    function validUserSchema(data, userId) {
+      let allowedFields = [
+        'uid',
+        'authProvider',
+        'role',
+        'name',
+        'phone',
+        'email',
+        'isGuest',
+        'preferences',
+        'createdAt',
+        'updatedAt',
+        'lastActiveAt'
+      ];
+      return hasExactKeys(data, allowedFields) &&
+        isStringWithBounds(data.uid, 1, 128) &&
+        data.uid == userId &&
+        data.authProvider in ['phone', 'google', 'anonymous'] &&
+        data.role in ['user', 'admin'] &&
+        isStringWithBounds(data.name, 0, 120) &&
+        isStringWithBounds(data.phone, 0, 30) &&
+        isValidEmailOrEmpty(data.email) &&
+        data.isGuest is bool &&
+        validUserPreferences(data.preferences) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.lastActiveAt is timestamp;
+    }
+
+    function validRequestSchema(data, requestId) {
+      let allowedFields = [
+        'id',
+        'userId',
+        'userName',
+        'userPhone',
+        'type',
+        'title',
+        'summary',
+        'whatsappMessage',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasExactKeys(data, allowedFields) &&
+        isStringWithBounds(data.id, 1, 120) &&
+        data.id == requestId &&
+        isStringWithBounds(data.userId, 1, 128) &&
+        isStringWithBounds(data.userName, 0, 120) &&
+        isStringWithBounds(data.userPhone, 0, 30) &&
+        data.type in ['room', 'dining', 'table', 'event'] &&
+        isStringWithBounds(data.title, 1, 160) &&
+        isStringWithBounds(data.summary, 0, 2000) &&
+        isStringWithBounds(data.whatsappMessage, 0, 4000) &&
+        data.status in ['new', 'confirmed', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRequestStatusTransition(prevStatus, nextStatus) {
+      return prevStatus == nextStatus ||
+        (prevStatus == 'new' && nextStatus in ['confirmed', 'completed', 'cancelled']) ||
+        (prevStatus == 'confirmed' && nextStatus in ['completed', 'cancelled', 'new']) ||
+        (prevStatus == 'cancelled' && nextStatus == 'new');
+    }
+
+    // Allows admins to modify only `status` and `updatedAt` while keeping
+    // ownership and request content immutable.
+    function validRequestStatusUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt']) &&
+        isValidRequestStatusTransition(resource.data.status, request.resource.data.status);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profiles (contains PII: phone, email).
+    // Note: `create` and `update` intentionally avoid calling `isAdmin()`
+    // to prevent recursive `get()` errors on the user's own document.
+    // On `get`, `request.auth.uid == userId` is evaluated first to short-circuit.
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+        request.resource.data.role == 'user' &&
+        validUserSchema(request.resource.data, userId);
+
+      allow update: if isOwner(userId) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        validUserSchema(request.resource.data, userId);
+
+      allow delete: if false;
+    }
+
+    // Guest enquiries & booking requests.
+    match /requests/{requestId} {
+      allow get: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'new' &&
+        validRequestSchema(request.resource.data, requestId);
+
+      allow update: if isAdmin() &&
+        validRequestSchema(request.resource.data, requestId) &&
+        validRequestStatusUpdate();
+
+      allow delete: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Default deny for all unmatched collections and subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
